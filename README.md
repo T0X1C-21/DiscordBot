@@ -18,6 +18,16 @@ Copy-Item .env.example .env
 3. In Discord, enable User Settings → Advanced → Developer Mode. Right-click the desired text channel, select Copy Channel ID and set `DISCORD_TEXT_CHANNEL_ID` in `.env` to that number. Restart after changing it. Missing or invalid IDs prevent startup. The bot ignores other channels even if it can see them. Discord role permissions control visibility separately.
 4. Run `npm.cmd start` and keep the process running. Join a regular voice channel. In the configured text channel, type `!play Yellow by Coldplay` for text-only playback or `!join` to enable your voice commands.
 
+## Render Free web service
+
+1. Open the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and authorize access to this private GitHub repository. Select the main branch and review `render.yaml`. Confirm **Free**, Docker and Singapore. The Dockerfile installs Node, Python, speech models and media tools. Leave build and start overrides blank.
+2. Supply `DISCORD_TOKEN` and `DISCORD_TEXT_CHANNEL_ID` as separate values from your private local `.env`. Never send the token to the monitor. Render sets `PORT`. The Blueprint sets `LOW_MEMORY=true` and `WHISPER_MODEL=tiny.en` to disable queue prefetch and reduce speech memory. These settings can affect recognition and queue latency.
+3. Before applying the deployment, stop any local copy using this token. If it runs in a terminal, use Ctrl+C. For a hidden Windows instance, use Task Manager → Details and verify the process ID and command line before ending only the bot. Apply the Blueprint and wait for the ready message.
+4. Visit `https://YOUR-SERVICE.onrender.com/healthz`. Both GET and HEAD work at `/` and `/healthz`. HTTP 200 means Discord is connected and the configured channel passed startup checks. HTTP 503 indicates startup or disconnection. No bot controls are exposed. Test `!join`, `!play` and a spoken command in Discord separately.
+5. For external monitoring, set an HTTPS GET check on the health URL every 10 minutes with failure notifications. Free web services can sleep after 15 minutes without inbound traffic. A monitor cannot guarantee uptime. Check [Render's shared workspace hours, traffic limits and suspension rules](https://render.com/docs/free) before deploying.
+
+There is no database. The queue and voice opt-ins reset on restart. The models ship in the image. Opted-in speech runs on Render. Free memory limits, Discord voice networking and provider restrictions on cloud addresses can affect playback. If deployment fails, suspend the Render instance before restarting the local copy.
+
 ## Always-on Linux host
 
 Use a Linux ARM64 or x86-64 VM with Docker Engine and Docker Compose. For Oracle Cloud, choose an Always Free eligible Ampere A1 in your home region and verify the cost estimate before provisioning. Free capacity and uptime are not guaranteed. Allow outbound HTTPS and UDP for Discord voice. No inbound bot port is required.

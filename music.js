@@ -60,6 +60,7 @@ function discard(s) {
 }
 
 function prefetch(s) {
+  if (process.env.LOW_MEMORY === 'true') return
   if (!s.prepared && s.queue.length && s.current) {
     s.prepared = download(s.queue[0])
     s.prepared.started = Date.now()

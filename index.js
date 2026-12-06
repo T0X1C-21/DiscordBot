@@ -210,16 +210,26 @@ client.on('messageCreate',m=>{
   const cmd = parse(m.content)
   if (cmd) execute(m.member,m.channel,cmd)
 })
+let channelReady = false
 client.once('clientReady',async()=>{
   const channel = await client.channels.fetch(process.env.DISCORD_TEXT_CHANNEL_ID).catch(()=>null)
   if (!allowed(channel) || channel.type !== ChannelType.GuildText ||
       !channel.permissionsFor(client.user)?.has(['ViewChannel','SendMessages'])) {
     console.error('Configured text channel is inaccessible. Check its ID and View Channel / Send Messages permissions.')
     client.destroy()
-    process.exitCode = 1
-    return
+    process.exit(1)
   }
+  channelReady = true
   console.log('Ready as '+client.user.tag+' in #'+channel.name)
 })
 if (!process.env.DISCORD_TOKEN) throw Error('Set DISCORD_TOKEN in .env first.')
+const web = require('./health').startHealthServer(()=>channelReady && client.isReady(),
+  Number(process.env.PORT || 3000),process.env.RENDER || process.env.PORT ? '0.0.0.0' : '127.0.0.1')
+process.once('SIGTERM',()=>{
+  channelReady = false
+  web.close()
+  for (const s of sessions.values()) close(s)
+  worker?.kill()
+  client.destroy()
+})
 client.login(process.env.DISCORD_TOKEN).catch(()=>{console.error('Login failed. Check token and intents.');process.exit(1)})

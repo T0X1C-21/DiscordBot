@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: badkavsdj
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_TEXT_CHANNEL_ID
+        sync: false
+      - key: WHISPER_MODEL
+        value: tiny.en
+      - key: LOW_MEMORY
+        value: "true"

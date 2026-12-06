@@ -7,6 +7,7 @@ import numpy as np
 from faster_whisper import WhisperModel
 
 name = os.getenv("WHISPER_MODEL", "base.en")
+threads = 1 if os.getenv("LOW_MEMORY") == "true" else 0
 vocabulary = os.getenv("WHISPER_VOCABULARY", "").strip()[:240]
 context = ("Indian English music requests: DJ, play, pause, resume, skip. "
            "Arijit Singh, A. R. Rahman, Shreya Ghoshal, Anirudh, Sid Sriram. "
@@ -14,9 +15,9 @@ context = ("Indian English music requests: DJ, play, pause, resume, skip. "
            "Chaiyya Chaiyya, Butta Bomma, Diljit Dosanjh. "
            "Telugu, Hindi, Tamil, Kannada, Malayalam, Punjabi songs. " + vocabulary)
 try:
-    model = WhisperModel(name, device="cpu", compute_type="int8", local_files_only=True)
+    model = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads, local_files_only=True)
 except (OSError, ValueError):
-    model = WhisperModel(name, device="cpu", compute_type="int8")
+    model = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads)
 # Initialize CPU inference on opt-in, before the first actual request.
 list(model.transcribe(np.zeros(8000, dtype=np.float32), language="en", beam_size=1)[0])
 for line in sys.stdin:
