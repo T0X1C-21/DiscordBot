@@ -7,6 +7,11 @@ import numpy as np
 from faster_whisper import WhisperModel
 
 name = os.getenv("WHISPER_MODEL", "base.en")
+vocabulary = os.getenv("WHISPER_VOCABULARY", "").strip()[:240]
+context = ("Indian English music requests: DJ, play, pause, resume, skip. "
+           "Arijit Singh, A. R. Rahman, Shreya Ghoshal, Anirudh, Sid Sriram. "
+           "Tum Hi Ho, Kesariya, Naatu Naatu, RRR. "
+           "Chaiyya Chaiyya, Butta Bomma, Diljit Dosanjh " + vocabulary)
 try:
     model = WhisperModel(name, device="cpu", compute_type="int8", local_files_only=True)
 except (OSError, ValueError):
@@ -23,7 +28,7 @@ for line in sys.stdin:
             continue
         audio *= min(8.0, 0.85 / peak)
         segments, _ = model.transcribe(np.pad(audio, (1600, 3200)), language="en",
-                                       initial_prompt="A music request to a DJ, with song titles and artist names.",
+                                       initial_prompt=context,
                                        beam_size=1, temperature=0, max_new_tokens=64,
                                        condition_on_previous_text=False)
         print(json.dumps("".join(s.text for s in segments).strip()), flush=True)

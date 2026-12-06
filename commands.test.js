@@ -2,6 +2,16 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const {parse,source,actions} = require('./commands')
 const {spoken} = require('./commands')
+test('Indian English requests preserve song and artist names',()=>{
+  for (const [text,query] of [
+    ['DJ, play, Kesariya, by Arijit Singh.', 'Kesariya by Arijit Singh'],
+    ['Hey DJ, kindly play the song Naatu Naatu from RRR.', 'Naatu Naatu from RRR'],
+    ['DJ, play Tum Hi Ho by Arijit Singh.', 'Tum Hi Ho by Arijit Singh'],
+    ['DJ, please play Butta Bomma.', 'Butta Bomma']
+  ]) assert.deepEqual(spoken(text,{}),{action:'play',query})
+  assert.equal(spoken('Please pause the music.',{}),undefined)
+  assert.equal(parse('!play The Song Remains the Same').query,'The Song Remains the Same')
+})
 test('natural speech and common wake word spellings',()=>{
   for (const [text,action] of [['Hey DJ, pause the music!', 'pause'],['Dee Jay, next song','skip'],
     ['OK, D.J., please continue','resume'],['DJ, could you stop the music please?', 'stop'],

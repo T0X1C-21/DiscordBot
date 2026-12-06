@@ -37,6 +37,12 @@ Anyone in the same voice channel can control the queue. Each speaker must type `
 
 You can also say “Hey DJ, pause the music”, “DJ, next song” or “DJ, please continue”. After “DJ” or “DJ, play”, you have a short window to finish the command in a second phrase. The model starts loading at opt-in. The bot acknowledges the first play request while it loads and buffers one upcoming track to reduce gaps.
 
+### Indian English
+
+Use English commands with your usual accent, for example “DJ, play Tum Hi Ho by Arijit Singh” or “Hey DJ, kindly play Naatu Naatu from RRR”. The local recognizer uses Indian English music vocabulary. It still expects English commands.
+
+For names it often mishears, add a line like `WHISPER_VOCABULARY=Vaathi Coming, Samajavaragamana, Sunidhi Chauhan` to your local `.env` and restart the bot. Use a short list of names in Latin script (up to 240 characters). This gives Whisper spelling hints and can affect other similar-sounding titles.
+
 ### Audio and privacy
 
 - Use song names or individual HTTPS links from YouTube, YouTube Music, Spotify, SoundCloud or Bandcamp. Spotify links use public embed metadata to search YouTube. Matches may differ. No Spotify account playback or playlists.

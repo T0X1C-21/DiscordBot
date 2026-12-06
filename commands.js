@@ -8,7 +8,7 @@ function parse(input, voice = false) {
   if (voice) {
     if (!wake.test(line)) return
     line = line.replace(wake,'').replace(/[.,!?]+$/,'').trim()
-      .replace(/^(?:(?:can|could|would) you\s+)?(?:please\s+)?/i,'')
+      .replace(/^(?:(?:can|could|would) you\s+)?(?:(?:please|kindly)[,\s]+)?/i,'')
       .replace(/,?\s+please$/i,'')
       .replace(/^(?:next|skip)(?: (?:song|track|this song))?$/i,'skip')
       .replace(/^(?:continue|unpause|resume)(?: (?:the )?(?:music|song))?$/i,'resume')
@@ -16,7 +16,8 @@ function parse(input, voice = false) {
       .replace(/^(?:show (?:the )?queue|cue|q)$/i,'queue')
       .replace(/^play[,:]\s*/i,'play ')
       .replace(/^listen off$/i,'listenoff')
-      .replace(/^play this (?:music|song)[,:]?\s+(.+)/i,'play $1')
+      .replace(/^play (?:this|the) (?:music|song)[,:]?\s+(.+)/i,'play $1')
+      .replace(/^(play .+?),\s+by\s+/i,'$1 by ')
   } else {
     if (!line.startsWith('!')) return
     line = line.slice(1).replace(/^listen off$/i,'listenoff')
