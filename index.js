@@ -5,7 +5,8 @@ const prism = require('prism-media')
 const {spawn} = require('node:child_process')
 const {pipeline} = require('node:stream')
 const {createInterface} = require('node:readline')
-const {parse,source,help} = require('./commands')
+const {parse,spoken,help} = require('./commands')
+const {takeDownload,prefetch,discard} = require('./music')
 const python = process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python'
 const ffmpeg = require('@ffmpeg-installer/ffmpeg').path
 const client = new Client({intents:[I.Guilds,I.GuildVoiceStates,I.GuildMessages,I.MessageContent],
@@ -14,7 +15,7 @@ const sessions = new Map()
 const send = (channel,text) => channel.send(text.slice(0,1950)).catch(console.error)
 
 let worker
-function transcribe(data,done) {
+function warmSpeech() {
   if (!worker) {
     const p = spawn(python,['speech.py'],{stdio:['pipe','pipe','inherit']})
     worker = p
@@ -30,6 +31,10 @@ function transcribe(data,done) {
       p.pending.forEach(cb=>cb(null))
     })
   }
+}
+
+function transcribe(data,done) {
+  warmSpeech()
   if (worker.pending.length >= 8) return
   worker.pending.push(done)
   worker.stdin.write(data.toString('base64')+'\n')
@@ -40,7 +45,7 @@ function listen(s,id) {
   const consent = s.users.get(id)
   if (!member || !consent || s.active.has(id)) return
   s.active.add(id)
-  const input = s.conn.receiver.subscribe(id,{end:{behavior:V.EndBehaviorType.AfterSilence,duration:850}})
+  const input = s.conn.receiver.subscribe(id,{end:{behavior:V.EndBehaviorType.AfterSilence,duration:420}})
   const decoder = new prism.opus.Decoder({rate:48000,channels:2,frameSize:960})
   const chunks = []
   let bytes = 0
@@ -57,7 +62,7 @@ function listen(s,id) {
     transcribe(Buffer.concat(chunks),line=>{
       if (!valid()) return
       if (line === null) return s.say('Speech recognition unavailable. Check the host console.')
-      const cmd = parse(line,true)
+      const cmd = spoken(line,consent)
       if (cmd) execute(member,s.text,cmd)
     })
   })
@@ -73,13 +78,11 @@ function finish(s,job,failed=false) {
   next(s)
 }
 
-async function next(s) {
+function next(s) {
   if (s.current || !s.queue.length) return
   const job = s.current = {query:s.queue.shift(),children:[]}
   job.timer = setTimeout(()=>finish(s,job,true),60000)
   try {
-    const target = await source(job.query)
-    if (job !== s.current) return
     const run = (exe,args)=>{
       const p = spawn(exe,args,{stdio:['pipe','pipe','inherit'],windowsHide:true})
       job.children.push(p)
@@ -88,9 +91,9 @@ async function next(s) {
       p.stdin.on('error',()=>{})
       return p
     }
-    const music = run(python,['-m','yt_dlp','--ignore-config','--no-playlist','--quiet',
-      '--js-runtimes','node','-f','bestaudio/best','-o','-','--',target])
-    music.stdin.end()
+    const music = takeDownload(s,job.query)
+    job.children.push(music)
+    prefetch(s)
     const encoder = run(ffmpeg,['-loglevel','error','-i','pipe:0','-vn','-ar','48000',
       '-ac','2','-c:a','libopus','-b:a','160k','-f','opus','pipe:1'])
     music.stdout.pipe(encoder.stdin)
@@ -104,6 +107,7 @@ async function next(s) {
 function close(s) {
   if (!sessions.delete(s.channel.guild.id)) return
   s.queue.length = 0
+  discard(s)
   finish(s,s.current)
   if (s.conn.state.status !== V.VoiceConnectionStatus.Destroyed) s.conn.destroy()
 }
@@ -167,6 +171,7 @@ function execute(member,text,{action,query}) {
       ].join('\n'))
     }
     case 'join':
+      warmSpeech()
       s.users.set(member.id,{})
       return say('Listening to your speech locally for “DJ” commands. Use !listenoff to opt out or disconnect from voice.')
     case 'listenoff':
@@ -175,11 +180,14 @@ function execute(member,text,{action,query}) {
     case 'play':
       if (s.queue.length >= 50) return say('Queue full.')
       s.queue.push(query)
-      if (s.current) say('Queued • '+query)
+      if (s.current) {
+        say('Queued • '+query)
+        prefetch(s)
+      } else say('Loading • '+query)
       return next(s)
     case 'pause': return say(s.player.pause()?'Paused.':'Nothing playing.')
     case 'resume': return say(s.player.unpause()?'Resumed.':'Nothing paused.')
-    case 'stop': s.queue.length = 0; finish(s,s.current); return say('Stopped and cleared the queue.')
+    case 'stop': s.queue.length = 0; discard(s); finish(s,s.current); return say('Stopped and cleared the queue.')
     case 'skip': finish(s,s.current); return say('Skipped.')
     case 'queue': return say([s.current?.query,...s.queue].filter(Boolean).map((q,i)=>i+'. '+q).join('\n') || 'Queue empty.')
     case 'leave': close(s); return say('Disconnected.')

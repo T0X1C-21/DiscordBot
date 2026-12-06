@@ -35,9 +35,11 @@ Copy-Item .env.example .env
 
 Anyone in the same voice channel can control the queue. Each speaker must type `!join` first, including after leaving voice. The bot cannot hear a spoken command before connecting. Give a title or artist after “DJ, play this music”. The bot does not identify ambient music.
 
+You can also say “Hey DJ, pause the music”, “DJ, next song” or “DJ, please continue”. After “DJ” or “DJ, play”, you have a short window to finish the command in a second phrase. The model starts loading at opt-in. The bot acknowledges the first play request while it loads and buffers one upcoming track to reduce gaps.
+
 ### Audio and privacy
 
 - Use song names or individual HTTPS links from YouTube, YouTube Music, Spotify, SoundCloud or Bandcamp. Spotify links use public embed metadata to search YouTube. Matches may differ. No Spotify account playback or playlists.
-- yt-dlp requests the best available audio. FFmpeg encodes stereo Opus at 48 kHz with a 160 kbps target. Source quality and Discord channel bitrate limit the result. Use material you have permission to stream. Restricted content, provider changes and anti-bot checks can prevent playback.
+- YouTube playback tries the best audio-only HLS stream first, then falls back to the standard yt-dlp selection if no audio arrives. FFmpeg encodes stereo Opus at 48 kHz with a 160 kbps target. Source quality and Discord channel bitrate limit the result. Use material you have permission to stream. Restricted content, provider changes and anti-bot checks can prevent playback.
 - The first voice request downloads the Whisper base.en model from Hugging Face. Opted-in speech is processed locally in memory in clips up to 12 seconds, including speech before the wake word. No recordings are saved. Recognized song requests go to the music provider and appear in chat. Inform channel participants before enabling listening. Use headphones to avoid feedback.
 - Discord voice reception is undocumented and can change. If recognition fails, check the host console, model access and server mute/deafen settings. Run `npm.cmd test` to check parsing and source selection.

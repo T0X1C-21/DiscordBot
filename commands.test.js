@@ -1,6 +1,26 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const {parse,source,actions} = require('./commands')
+const {spoken} = require('./commands')
+test('natural speech and common wake word spellings',()=>{
+  for (const [text,action] of [['Hey DJ, pause the music!', 'pause'],['Dee Jay, next song','skip'],
+    ['OK, D.J., please continue','resume'],['DJ, could you stop the music please?', 'stop'],
+    ['DJ, show the queue','queue'],['DJ, listen off','listenoff']])
+    assert.equal(spoken(text,{}).action,action)
+  assert.equal(spoken('Hey DJ, play Yellow by Coldplay.',{}).query,'Yellow by Coldplay')
+  assert.equal(spoken('I told the DJ, skip',{}),undefined)
+})
+test('short pauses are scoped to one speaker and one command',()=>{
+  const user = {}
+  assert.equal(spoken('DJ!',user,100),undefined)
+  assert.equal(spoken('pause',{},200),undefined)
+  assert.equal(spoken('pause',user,300).action,'pause')
+  assert.equal(spoken('stop',user,350),undefined)
+  spoken('DJ, play.',user,500)
+  assert.equal(spoken('Believer by Imagine Dragons.',user,1300).query,'Believer by Imagine Dragons')
+  spoken('DJ',user,2000)
+  assert.equal(spoken('leave',user,4500),undefined)
+})
 
 for (const action of actions) test(action+' works in text and speech',()=>{
   const args = action === 'play' ? ' Yellow by Coldplay' : ''

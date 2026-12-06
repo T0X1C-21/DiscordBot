@@ -2,16 +2,24 @@ const actions = ['help','join','listenoff','play','pause','resume','skip','queue
 const help = actions.map(a => '!' + a + (a === 'play' ? ' <song or link>' : '')).join(' • ') +
   '\nIn voice, say “DJ” followed by any command, e.g. “DJ, play Yellow by Coldplay”.'
 
+const wake = /^(?:(?:hey|okay|ok|hi)[,!\s.-]+)?(?:d\.?[\s-]*j|dee[\s-]*jay)\b[.,:!?\s-]*/i
 function parse(input, voice = false) {
   let line = input.trim()
   if (voice) {
-    if (!/^d\.?\s*j\b/i.test(line)) return
-    line = line.replace(/^d\.?\s*j\b[.,:!\s-]*/i,'').replace(/[.!?]+$/,'')
+    if (!wake.test(line)) return
+    line = line.replace(wake,'').replace(/[.,!?]+$/,'').trim()
+      .replace(/^(?:(?:can|could|would) you\s+)?(?:please\s+)?/i,'')
+      .replace(/,?\s+please$/i,'')
+      .replace(/^(?:next|skip)(?: (?:song|track|this song))?$/i,'skip')
+      .replace(/^(?:continue|unpause|resume)(?: (?:the )?(?:music|song))?$/i,'resume')
+      .replace(/^(pause|stop) (?:the )?(?:music|song|playback)$/i,'$1')
+      .replace(/^(?:show (?:the )?queue|cue|q)$/i,'queue')
+      .replace(/^play[,:]\s*/i,'play ')
       .replace(/^listen off$/i,'listenoff')
       .replace(/^play this (?:music|song)[,:]?\s+(.+)/i,'play $1')
   } else {
     if (!line.startsWith('!')) return
-    line = line.slice(1)
+    line = line.slice(1).replace(/^listen off$/i,'listenoff')
   }
   const [word,...args] = line.split(/\s+/)
   const action = word.toLowerCase()
@@ -40,4 +48,19 @@ async function source(q, request = fetch) {
     throw Error('Unsupported music site.')
   return url.href
 }
-module.exports = {parse,source,help,actions}
+// Keep the wake window local to the opted-in speaker, including across brief pauses.
+function spoken(input,state,now=Date.now()) {
+  let line = input.trim()
+  if (!line) return
+  if (!wake.test(line) && now < state.until) line = state.prefix + line
+  state.until = 0
+  if (!wake.test(line)) return
+  const tail = line.replace(wake,'').replace(/[.,!?]+$/,'').trim()
+  if (!tail || /^(?:please )?play(?: this (?:music|song))?$/i.test(tail)) {
+    state.prefix = tail ? 'DJ play ' : 'DJ '
+    state.until = now + 2200
+    return
+  }
+  return parse(line,true)
+}
+module.exports = {parse,source,help,actions,spoken}
