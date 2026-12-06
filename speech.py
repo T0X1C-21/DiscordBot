@@ -11,7 +11,8 @@ vocabulary = os.getenv("WHISPER_VOCABULARY", "").strip()[:240]
 context = ("Indian English music requests: DJ, play, pause, resume, skip. "
            "Arijit Singh, A. R. Rahman, Shreya Ghoshal, Anirudh, Sid Sriram. "
            "Tum Hi Ho, Kesariya, Naatu Naatu, RRR. "
-           "Chaiyya Chaiyya, Butta Bomma, Diljit Dosanjh " + vocabulary)
+           "Chaiyya Chaiyya, Butta Bomma, Diljit Dosanjh. "
+           "Telugu, Hindi, Tamil, Kannada, Malayalam, Punjabi songs. " + vocabulary)
 try:
     model = WhisperModel(name, device="cpu", compute_type="int8", local_files_only=True)
 except (OSError, ValueError):

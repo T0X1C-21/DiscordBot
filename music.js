@@ -4,13 +4,16 @@ const {mkdtempSync,rm} = require('node:fs')
 const {join} = require('node:path')
 const {tmpdir} = require('node:os')
 const {source} = require('./commands')
+const {filters,findTrack} = require('./filters')
 const python = require('node:path').resolve(process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python')
 
 function download(query) {
   const stdout = new PassThrough({highWaterMark:128*1024})
   let child, stopped = false
+  const search = new AbortController()
   const handle = {stdout,kill(){
     stopped = true
+    search.abort()
     child?.kill()
     stdout.destroy()
   }}
@@ -33,8 +36,21 @@ function download(query) {
       else stdout.end()
     })
   }
-  source(query).then(target=>start(target,/^(ytsearch1:|https:\/\/(?:(?:www|music|m)\.)?(youtube\.com|youtu\.be)\/)/i.test(target)))
-    .catch(err=>{console.warn(err.message);stdout.end()})
+  async function resolve() {
+    const filter = filters(query)
+    if (!filter) return source(query)
+    const match = await findTrack(python,filter,search.signal)
+    if (!match) {
+      handle.failure = 'No matching title for “'+query+'”. Try fewer filters or paste a track link.'
+      return
+    }
+    handle.title = match.title
+    return 'https://www.youtube.com/watch?v='+match.id
+  }
+  resolve().then(target=>{
+    if (!target) return stdout.end()
+    start(target,/^(ytsearch1:|https:\/\/(?:(?:www|music|m)\.)?(youtube\.com|youtu\.be)\/)/i.test(target))
+  }).catch(err=>{if (!stopped) {console.warn(err.message);stdout.end()}})
   return handle
 }
 

@@ -74,7 +74,7 @@ function finish(s,job,failed=false) {
   clearTimeout(job.timer)
   for (const p of job.children) p.kill()
   s.player.stop(true)
-  if (failed) s.say('Could not play '+job.query+'. Try another track or check the host console.')
+  if (failed) s.say(job.music?.failure || 'Could not play '+job.query+'. Try another track or check the host console.')
   next(s)
 }
 
@@ -92,6 +92,7 @@ function next(s) {
       return p
     }
     const music = takeDownload(s,job.query)
+    job.music = music
     job.children.push(music)
     prefetch(s)
     const encoder = run(ffmpeg,['-loglevel','error','-i','pipe:0','-vn','-ar','48000',
@@ -137,7 +138,8 @@ function connect(channel,text) {
   player.on(V.AudioPlayerStatus.Playing,(old,state)=>{
     if (old.status === V.AudioPlayerStatus.Buffering) {
       clearTimeout(state.resource.metadata.timer)
-      s.say('Playing request • '+state.resource.metadata.query)
+      const job = state.resource.metadata
+      s.say('Playing • '+(job.music.title || job.query))
     }
   })
   return s

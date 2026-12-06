@@ -37,6 +37,20 @@ Anyone in the same voice channel can control the queue. Each speaker must type `
 
 You can also say “Hey DJ, pause the music”, “DJ, next song” or “DJ, please continue”. After “DJ” or “DJ, play”, you have a short window to finish the command in a second phrase. The model starts loading at opt-in. The bot acknowledges the first play request while it loads and buffers one upcoming track to reduce gaps.
 
+### Filter a song request
+
+Put a language or version after the song name. Filters apply only to that request, including when queued.
+
+| Say | Type |
+| --- | --- |
+| DJ, play Naatu Naatu Telugu song | !play Naatu Naatu in Telugu |
+| DJ, play Yellow acoustic | !play Yellow acoustic |
+| DJ, play Kesariya Hindi remix | !play Kesariya Hindi remix |
+
+Languages include Telugu, Hindi, Tamil, Kannada, Malayalam, Punjabi, Bengali, Marathi, Gujarati, English, Urdu, Odia, Bhojpuri, Spanish, Korean, Japanese and French. Versions include acoustic, live, remix, instrumental, karaoke, cover, lo-fi, slowed and original.
+
+Filtered requests check the first 12 YouTube search results for matching title labels. This adds search time. A missing or misleading label can affect the result. The bot shows the selected title and skips requests with no match. Paste a direct track link to bypass filtering.
+
 ### Indian English
 
 Use English commands with your usual accent, for example “DJ, play Tum Hi Ho by Arijit Singh” or “Hey DJ, kindly play Naatu Naatu from RRR”. The local recognizer uses Indian English music vocabulary. It still expects English commands.

@@ -1,6 +1,6 @@
 const actions = ['help','join','listenoff','play','pause','resume','skip','queue','stop','leave','status']
 const help = actions.map(a => '!' + a + (a === 'play' ? ' <song or link>' : '')).join(' • ') +
-  '\nIn voice, say “DJ” followed by any command, e.g. “DJ, play Yellow by Coldplay”.'
+  '\nSay “DJ” followed by a command. Try “DJ, play Naatu Naatu Telugu song” or “!play Yellow acoustic”.'
 
 const wake = /^(?:(?:hey|okay|ok|hi)[,!\s.-]+)?(?:d\.?[\s-]*j|dee[\s-]*jay)\b[.,:!?\s-]*/i
 function parse(input, voice = false) {
