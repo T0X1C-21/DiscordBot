@@ -1,4 +1,4 @@
-const actions = ['help','join','listenoff','play','pause','resume','skip','queue','stop','leave']
+const actions = ['help','join','listenoff','play','pause','resume','skip','queue','stop','leave','status']
 const help = actions.map(a => '!' + a + (a === 'play' ? ' <song or link>' : '')).join(' • ') +
   '\nIn voice, say “DJ” followed by any command, e.g. “DJ, play Yellow by Coldplay”.'
 

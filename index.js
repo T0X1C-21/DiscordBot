@@ -116,7 +116,11 @@ function connect(channel,text) {
   sessions.set(channel.guild.id,s)
   conn.subscribe(player)
   conn.receiver.speaking.on('start',id=>listen(s,id))
-  conn.on('error',console.error)
+  conn.on('error',err=>{
+    console.error(err)
+    if (!s.warned) s.say('Discord voice connection error. Try !leave and reconnect with !play.')
+    s.warned = true
+  })
   conn.on(V.VoiceConnectionStatus.Disconnected,()=>close(s))
   V.entersState(conn,V.VoiceConnectionStatus.Ready,20000).catch(()=>{
     if (sessions.get(channel.guild.id) === s) {
@@ -149,6 +153,19 @@ function execute(member,text,{action,query}) {
     s = connect(channel,text)
   }
   switch (action) {
+    case 'status': {
+      const bot = member.guild.members.me.voice
+      const state = s.player.state
+      const link = s.conn.state
+      const packets = link.networking?.state?.connectionData?.packetsPlayed
+      return say([
+        'Voice: '+link.status+' • Player: '+state.status,
+        'Audio read: '+Math.floor((state.resource?.playbackDuration ?? 0)/1000)+'s • Outgoing packets: '+(packets ?? 'unknown'),
+        'Bot muted: '+(bot.mute ? 'yes' : 'no')+' • You are deafened: '+(member.voice.deaf ? 'yes' : 'no'),
+        'Speak permission: '+(s.channel.speakable ? 'yes' : 'no'),
+        'If silent, check my local mute and User Volume in Discord.'
+      ].join('\n'))
+    }
     case 'join':
       s.users.set(member.id,{})
       return say('Listening to your speech locally for “DJ” commands. Use !listenoff to opt out or disconnect from voice.')

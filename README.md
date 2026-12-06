@@ -31,6 +31,7 @@ Copy-Item .env.example .env
 | !listenoff | DJ, listen off | Disable recognition for yourself |
 | !leave | DJ, leave | Disconnect everyone from the bot session |
 | !help | DJ, help | List commands |
+| !status | DJ, status | Check the voice connection, audio progress, outgoing packet count and mute settings |
 
 Anyone in the same voice channel can control the queue. Each speaker must type `!join` first, including after leaving voice. The bot cannot hear a spoken command before connecting. Give a title or artist after “DJ, play this music”. The bot does not identify ambient music.
 
