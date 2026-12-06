@@ -1,0 +1,42 @@
+# DiscordBot
+
+Play music in Discord with text or spoken English commands. Each server gets a separate queue of up to 50 waiting songs. The bot leaves when the last human disconnects.
+
+## Windows setup
+
+Use Node.js 22.23 or newer and Python 3.12. From the project directory in PowerShell, run
+
+```powershell
+npm.cmd ci
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). On the Bot page enable **Message Content Intent** and generate a bot token. Put it after `DISCORD_TOKEN=` in the local `.env`. Keep it private.
+2. Under Installation configure Guild Install with the bot scope and View Channels, Send Messages, Connect and Speak permissions. Open the install link and select your server.
+3. Run `npm.cmd start` and keep the process running. Join a regular voice channel. Type `!play Yellow by Coldplay` for text-only playback or `!join` to enable your voice commands. Use a text channel everyone in the voice session can see. Playback notices go to the channel where the session began.
+
+## Commands
+
+| Text | Say after opting in | Effect |
+| --- | --- | --- |
+| !join | DJ, join | Connect and opt in to local speech recognition |
+| !play Yellow by Coldplay | DJ, play Yellow by Coldplay | Play now or add to queue |
+| !pause | DJ, pause | Pause |
+| !resume | DJ, resume | Continue |
+| !skip | DJ, skip | Advance one song |
+| !queue | DJ, queue | Show current request and upcoming songs |
+| !stop | DJ, stop | Clear queue and stop playback |
+| !listenoff | DJ, listen off | Disable recognition for yourself |
+| !leave | DJ, leave | Disconnect everyone from the bot session |
+| !help | DJ, help | List commands |
+
+Anyone in the same voice channel can control the queue. Each speaker must type `!join` first, including after leaving voice. The bot cannot hear a spoken command before connecting. Give a title or artist after “DJ, play this music”. The bot does not identify ambient music.
+
+### Audio and privacy
+
+- Use song names or individual HTTPS links from YouTube, YouTube Music, Spotify, SoundCloud or Bandcamp. Spotify links use public embed metadata to search YouTube. Matches may differ. No Spotify account playback or playlists.
+- yt-dlp requests the best available audio. FFmpeg encodes stereo Opus at 48 kHz with a 160 kbps target. Source quality and Discord channel bitrate limit the result. Use material you have permission to stream. Restricted content, provider changes and anti-bot checks can prevent playback.
+- The first voice request downloads the Whisper base.en model from Hugging Face. Opted-in speech is processed locally in memory in clips up to 12 seconds, including speech before the wake word. No recordings are saved. Recognized song requests go to the music provider and appear in chat. Inform channel participants before enabling listening. Use headphones to avoid feedback.
+- Discord voice reception is undocumented and can change. If recognition fails, check the host console, model access and server mute/deafen settings. Run `npm.cmd test` to check parsing and source selection.
