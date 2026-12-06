@@ -12,7 +12,10 @@ const ffmpeg = require('@ffmpeg-installer/ffmpeg').path
 const client = new Client({intents:[I.Guilds,I.GuildVoiceStates,I.GuildMessages,I.MessageContent],
   allowedMentions:{parse:[]}})
 const sessions = new Map()
-const send = (channel,text) => channel.send(text.slice(0,1950)).catch(console.error)
+const allowed = require('./channel').channelGuard(process.env.DISCORD_TEXT_CHANNEL_ID)
+const send = (channel,text) => {
+  if (allowed(channel)) return channel.send(text.slice(0,1950)).catch(console.error)
+}
 
 let worker
 function warmSpeech() {
@@ -175,7 +178,7 @@ function execute(member,text,{action,query}) {
     case 'join':
       warmSpeech()
       s.users.set(member.id,{})
-      return say('Listening to your speech locally for “DJ” commands. Use !listenoff to opt out or disconnect from voice.')
+      return say('Your speech is processed on the bot host for “DJ” commands. Use !listenoff to opt out or disconnect from voice.')
     case 'listenoff':
       s.users.delete(member.id)
       return say('Voice commands disabled for you.')
@@ -203,10 +206,20 @@ client.on('voiceStateUpdate',(before,after)=>{
   if (before.id === client.user.id || !s.channel.members.some(m=>!m.user.bot)) close(s)
 })
 client.on('messageCreate',m=>{
-  if (!m.guild || !m.member || m.author.bot) return
+  if (!m.guild || !m.member || m.author.bot || !allowed(m.channel)) return
   const cmd = parse(m.content)
   if (cmd) execute(m.member,m.channel,cmd)
 })
-client.once('clientReady',()=>console.log('Ready as '+client.user.tag))
+client.once('clientReady',async()=>{
+  const channel = await client.channels.fetch(process.env.DISCORD_TEXT_CHANNEL_ID).catch(()=>null)
+  if (!allowed(channel) || channel.type !== ChannelType.GuildText ||
+      !channel.permissionsFor(client.user)?.has(['ViewChannel','SendMessages'])) {
+    console.error('Configured text channel is inaccessible. Check its ID and View Channel / Send Messages permissions.')
+    client.destroy()
+    process.exitCode = 1
+    return
+  }
+  console.log('Ready as '+client.user.tag+' in #'+channel.name)
+})
 if (!process.env.DISCORD_TOKEN) throw Error('Set DISCORD_TOKEN in .env first.')
 client.login(process.env.DISCORD_TOKEN).catch(()=>{console.error('Login failed. Check token and intents.');process.exit(1)})

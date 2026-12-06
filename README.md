@@ -1,6 +1,6 @@
 # DiscordBot
 
-Play music in Discord with text or spoken English commands. Each server gets a separate queue of up to 50 waiting songs. The bot leaves when the last human disconnects.
+Play music in Discord with text or spoken English commands. The bot accepts commands and posts replies in one configured text channel. It ignores DMs, threads and other channels. It can join a regular voice channel in the same server and leaves when the last human disconnects.
 
 ## Windows setup
 
@@ -15,7 +15,17 @@ Copy-Item .env.example .env
 
 1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). On the Bot page enable **Message Content Intent** and generate a bot token. Put it after `DISCORD_TOKEN=` in the local `.env`. Keep it private.
 2. Under Installation configure Guild Install with the bot scope and View Channels, Send Messages, Connect and Speak permissions. Open the install link and select your server.
-3. Run `npm.cmd start` and keep the process running. Join a regular voice channel. Type `!play Yellow by Coldplay` for text-only playback or `!join` to enable your voice commands. Use a text channel everyone in the voice session can see. Playback notices go to the channel where the session began.
+3. In Discord, enable User Settings → Advanced → Developer Mode. Right-click the desired text channel, select Copy Channel ID and set `DISCORD_TEXT_CHANNEL_ID` in `.env` to that number. Restart after changing it. Missing or invalid IDs prevent startup. The bot ignores other channels even if it can see them. Discord role permissions control visibility separately.
+4. Run `npm.cmd start` and keep the process running. Join a regular voice channel. In the configured text channel, type `!play Yellow by Coldplay` for text-only playback or `!join` to enable your voice commands.
+
+## Always-on Linux host
+
+Use a Linux ARM64 or x86-64 VM with Docker Engine and Docker Compose. For Oracle Cloud, choose an Always Free eligible Ampere A1 in your home region and verify the cost estimate before provisioning. Free capacity and uptime are not guaranteed. Allow outbound HTTPS and UDP for Discord voice. No inbound bot port is required.
+
+1. Clone this private repository on the host with your own GitHub authentication. In its directory run `cp .env.example .env && chmod 600 .env`. Use a private editor to set the token and channel ID. Never commit the file.
+2. Run `docker compose build`. The image includes the base.en model. Speech is processed on this host, so inform participants before opting in.
+3. Stop the previous bot instance, then run `docker compose up -d`. Enable Docker at boot. Check `docker compose logs --tail=30 bot` for the ready message and test `!help` and playback. Cloud IP restrictions may affect YouTube.
+4. To update, run `git pull --ff-only && docker compose up -d --build`. To stop, run `docker compose down`. Run only one instance per token.
 
 ## Commands
 
